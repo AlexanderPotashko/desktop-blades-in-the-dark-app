@@ -1,5 +1,6 @@
 mod db;
 mod exchange;
+mod paths;
 mod rulebook;
 
 use db::{commands, Db};
@@ -10,11 +11,22 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let data = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&data)?;
-            let backups = app.path().document_dir()?.join("Blades").join("backups");
-            // Fails with a clear message if the database is newer than this app: nothing is touched then.
-            let db = match Db::open(data.join("blades.db"), backups.clone()) {
+            let app_data = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&app_data)?;
+            let doc_backups = app.path().document_dir()?.join("Blades").join("backups");
+            // Windows: portable data next to the exe; elsewhere (or not writable) the OS app-data dir.
+            let exe_data = if cfg!(windows) {
+                std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("data")))
+            } else {
+                None
+            };
+            let p = paths::choose(exe_data.as_deref(), &app_data, &doc_backups);
+            if let Err(e) = paths::adopt_old(&app_data.join("blades.db"), &p.db) {
+                eprintln!("could not copy the old database: {e}");
+            }
+            let (db_path, backups) = (p.db, p.backups);
+            // Creates the file on first run; fails with a clear message if it is newer than this app (nothing touched).
+            let db = match Db::open(db_path.clone(), backups.clone()) {
                 Ok(db) => {
                     if let Err(e) = db.daily_backup() {
                         eprintln!("daily backup failed: {e}");
@@ -29,7 +41,7 @@ pub fn run() {
                         .title("Blades")
                         .kind(MessageDialogKind::Error)
                         .show(move |_| handle.exit(1));
-                    Db::unavailable(data.join("blades.db"), backups)
+                    Db::unavailable(db_path, backups)
                 }
             };
             app.manage(db);
