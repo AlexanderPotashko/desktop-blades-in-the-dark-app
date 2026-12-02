@@ -344,3 +344,12 @@ describe('importPrototype: prototype load quirks', () => {
     expect(left).not.toHaveProperty(['counters.1.max']);
   });
 });
+
+describe('importPrototype: current sheet fields', () => {
+  it('shared special armor (specUsed) and the load / special-armor rule toggles import without warnings', () => {
+    const r = importPrototype({ talents: ['Стойкость'], specUsed: true, rules: { mode: 'custom', carry: false, specOne: false } });
+    expect(r.warnings).toEqual([]);
+    expect(r.character.specialArmorShared).toBe(true);
+    expect(r.rules).toMatchObject({ load: false, specialArmor: 'per-talent' });
+  });
+});

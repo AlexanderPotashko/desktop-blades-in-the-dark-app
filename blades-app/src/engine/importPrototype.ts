@@ -34,7 +34,7 @@ const fresh = (): Raw => ({
   armor: { a: 0, h: 0, s: 0 }, coin: 0, stash: 0, talents: [], items: [], base: [], ws: [], rbPage: 1, rules: freshRules(), tips: true, day: 1,
   itemProps: {}, customTalents: [], contacts: [], traumaExtra: [], armorOv: {}, armorUsed: {}, prod: [], cards: [], itemNotes: {}, bqty: {}, btake: {},
   loadOv: {}, nameOv: {}, subOv: {}, open: ['s3', 's4'], load: '3', bandolier: ['', '', '', '', '', ''], custom: [], bandQ: {}, counters: [], tc: {},
-  ctrOrder: [], presetDone: [], spec: {}, dr: 0, drm: 0, friends: {}, notes: '',
+  ctrOrder: [], presetDone: [], spec: {}, specUsed: undefined, dr: 0, drm: 0, friends: {}, notes: '',
 });
 // top-level keys that are UI state or one-off flags: consumed, not data
 const UI_KEYS = ['mig1', 'mig2', 'cardSel', 'cardMode', 'cardKind', 'noteView', 'ai', 'aiPort', 'aiToken', 'tips', 'rbPage', 'open'];
