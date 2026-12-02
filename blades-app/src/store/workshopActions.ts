@@ -1,5 +1,5 @@
 // Workshop edits: projects (WorkItem) and equipment (Item.place 'workshop'), plus the moves between workshop and gear.
-import { Item, WorkItem } from '../model';
+import { Item, ProjectLogEntry, WorkItem } from '../model';
 import { useStore } from './store';
 
 const edit = (...a: Parameters<ReturnType<typeof useStore.getState>['edit']>) => useStore.getState().edit(...a);
@@ -20,6 +20,25 @@ export const setProject = (id: string, patch: { name?: string; done?: number | u
       else w[k] = v;
     }
   }, `project:${id}:${Object.keys(patch)[0]}`);
+const shift = (w: WorkItem, delta: number) => {
+  const v = Math.max(0, (w.done ?? 0) + delta);
+  w.done = w.total === undefined ? v : Math.min(v, w.total);
+};
+export const addProjectRoll = (id: string, r: { dice: number[]; delta: number; note?: string; at?: string }) =>
+  edit((d) => {
+    const w = d.workshop.find((x) => x.id === id);
+    if (!w) return;
+    w.log.push(ProjectLogEntry.parse({ id: uuid(), at: r.at ?? new Date().toISOString(), dice: r.dice, delta: Math.trunc(r.delta), note: r.note ?? '' }));
+    shift(w, Math.trunc(r.delta));
+  });
+export const removeProjectRoll = (id: string, entryId: string) =>
+  edit((d) => {
+    const w = d.workshop.find((x) => x.id === id);
+    const e = w?.log.find((x) => x.id === entryId);
+    if (!w || !e) return;
+    w.log = w.log.filter((x) => x !== e);
+    shift(w, -e.delta);
+  });
 export const removeProject = (id: string) => edit((d) => void (d.workshop = d.workshop.filter((w) => w.id !== id)));
 
 /** Finished project -> custom gear item, left at base. */

@@ -32,3 +32,6 @@
 .props label{display:grid;gap:3px;margin:0;color:var(--dim)}.props .wide{grid-column:1/-1}
 .props .chk{display:flex;align-items:center;gap:6px;color:var(--ink)}
 .props .row{gap:4px 14px}.props .row input:not([type=checkbox]){width:70px}
+.prog-ctl{margin:-2px 0 4px 30px;gap:4px}.prog-ctl>button{width:28px;padding:0}.prog-ctl>button.small{width:auto;padding:0 8px}
+.bar{flex:1;min-width:60px;max-width:240px;height:4px;background:var(--dim);opacity:.8;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.projlog{margin-left:30px}.logrow .dice{font-variant-numeric:tabular-nums;min-width:48px}

@@ -3,9 +3,11 @@ import { t } from '../../i18n';
 import type { WorkItem } from '../../model';
 import { bookName } from '../../store/content';
 import { addCustomItem, removeItem, setItemName, setLoad, setQty, toggleOpen } from '../../store/gearActions';
-import { addProject, gearToProject, moveItem, projectToGear, removeProject, setProject } from '../../store/workshopActions';
+import { addProject, addProjectRoll, removeProjectRoll, gearToProject, moveItem, projectToGear, removeProject, setProject } from '../../store/workshopActions';
 import { useRules, useStore } from '../../store/store';
-import { Boxes, BookLink, tip } from '../widgets';
+import { parseDice, segmentsFor, worstDie } from '../../engine/projects';
+import { Confirm } from '../library/parts';
+import { BookLink, tip } from '../widgets';
 import { Contents, ItemDialog, PropLine, hasContents, thingName, type Item } from '../gear/ItemParts';
 
 type Project = WorkItem;
@@ -29,6 +31,7 @@ function EquipRow({ i, onNote }: { i: Item; onNote: () => void }) {
 }
 
 function ProjectRow({ w, onNote }: { w: Project; onNote: () => void }) {
+  const [showLog, setShowLog] = useState(false);
   const done = w.total !== undefined && w.total > 0 && (w.done ?? 0) >= w.total;
   const n = (v: string) => (v === '' ? undefined : +v);
   return (
@@ -46,12 +49,66 @@ function ProjectRow({ w, onNote }: { w: Project; onNote: () => void }) {
         <button data-act="to-gear" onClick={() => projectToGear(w.id)} title={t('ws.projectToGear')} aria-label={t('ws.projectToGear')}>→</button>
         <button onClick={() => removeProject(w.id)} title={t('remove')} aria-label={t('remove')}>✕</button>
       </div>
-      {w.total !== undefined && w.total > 0 && w.total <= 12 && (
-        <div className="row prog-boxes"><Boxes n={w.total} value={Math.min(w.done ?? 0, w.total)} onChange={(v) => setProject(w.id, { done: v })} label={thingName(w) || t('ws.progress')} /></div>
-      )}
+      <div className="row prog-ctl">
+        <button data-act="dec" onClick={() => setProject(w.id, { done: Math.max(0, (w.done ?? 0) - 1) })} title={t('ws.dec')} aria-label={t('ws.dec')}>−</button>
+        <button data-act="inc" onClick={() => setProject(w.id, { done: Math.min(w.total ?? Infinity, (w.done ?? 0) + 1) })} title={t('ws.inc')} aria-label={t('ws.inc')}>+</button>
+        {w.total !== undefined && w.total > 0 && (
+          <span className="bar" role="progressbar" aria-label={thingName(w) || t('ws.progress')} aria-valuemin={0} aria-valuemax={w.total} aria-valuenow={Math.min(w.done ?? 0, w.total)}>
+            <i style={{ width: `${Math.min(100, ((w.done ?? 0) / w.total) * 100)}%` }} />
+          </span>
+        )}
+        <button data-act="log" className="small" aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>{t('ws.log', { n: w.log.length })}</button>
+      </div>
+      {showLog && <ProjectLog w={w} />}
       <PropLine x={w} />
       {w.open && <div className="sub"><WorkLoad w={w} /><Contents x={w} /></div>}
     </>
+  );
+}
+
+const day = (iso: string) => iso.slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA');
+
+/** Roll history of a project: add form (dice -> segments, editable) and the list, newest first. */
+function ProjectLog({ w }: { w: Project }) {
+  const [txt, setTxt] = useState('');
+  const [worst, setWorst] = useState(false);
+  const [segs, setSegs] = useState<number | null>(null); // null = follow the dice
+  const [date, setDate] = useState(today);
+  const [note, setNote] = useState('');
+  const dice = parseDice(txt);
+  const used = worst ? worstDie(dice) : dice;
+  const delta = segs ?? segmentsFor(used);
+  const add = () => {
+    if (!dice.length && segs === null) return;
+    const at = date === today() ? new Date().toISOString() : new Date(`${date || today()}T12:00:00`).toISOString();
+    addProjectRoll(w.id, { dice, delta, note, at });
+    setTxt(''); setSegs(null); setNote('');
+  };
+  const sum = w.log.reduce((a, e) => a + e.delta, 0);
+  const shown = [...w.log].reverse().sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <div className="sub projlog" data-log={w.id}>
+      <div className="row">
+        <input data-f="dice" style={{ width: 110 }} value={txt} placeholder={t('ws.logDice')} aria-label={t('ws.logDice')} onChange={(e) => { setTxt(e.target.value); setSegs(null); }} />
+        <label className="small"><input type="checkbox" checked={worst} onChange={(e) => { setWorst(e.target.checked); setSegs(null); }} /> {t('ws.logWorst')}</label>
+        <input data-f="segs" type="number" style={{ width: 56 }} value={delta} title={t('ws.logSegs')} aria-label={t('ws.logSegs')} onChange={(e) => setSegs(Math.trunc(+e.target.value) || 0)} />
+        <input data-f="date" type="date" value={date} aria-label={t('ws.logDate')} onChange={(e) => setDate(e.target.value)} />
+        <input data-f="note" style={{ flex: 1, minWidth: 80 }} value={note} placeholder={t('ws.logNote')} aria-label={t('ws.logNote')} onChange={(e) => setNote(e.target.value)} />
+        <button data-act="log-add" onClick={add}>{t('ws.logAdd')}</button>
+      </div>
+      {!w.log.length && <div className="small">{t('ws.logEmpty')}</div>}
+      {shown.map((e) => (
+        <div className="row logrow" key={e.id} data-entry={e.id}>
+          <span className="small">{day(e.at)}</span>
+          <span className="dice">{e.dice.join('·')}</span>
+          <b>{e.delta < 0 ? `−${-e.delta}` : `+${e.delta}`}</b>
+          <span className="small" style={{ flex: 1 }}>{e.note}</span>
+          <Confirm label="✕" ask={t('ws.logDelAsk')} onYes={() => removeProjectRoll(w.id, e.id)} />
+        </div>
+      ))}
+      {w.log.length > 0 && sum !== (w.done ?? 0) && <div className="small">{t('ws.logSum', { sum, done: w.done ?? 0 })}</div>}
+    </div>
   );
 }
 

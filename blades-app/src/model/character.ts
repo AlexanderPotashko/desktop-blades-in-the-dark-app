@@ -71,6 +71,15 @@ export const Item = z.strictObject({
   slots: z.array(Slot).optional(),
 }).refine(i => i.carried <= i.qty, { message: 'carried exceeds qty', path: ['carried'] });
 
+/** One roll of a long-term project: dice as typed, segments added (delta; may be edited by hand), a note. */
+export const ProjectLogEntry = z.strictObject({
+  id: Uuid,
+  at: z.iso.datetime({ offset: true }),
+  dice: z.array(z.int().min(1).max(6)).default(() => []),
+  delta: z.int(),
+  note: z.string().default(''),
+});
+
 /** Workshop project: progress done/total, quantity being made. Moves to gear as a custom Item. */
 export const WorkItem = z.strictObject({
   id: Uuid,
@@ -83,6 +92,7 @@ export const WorkItem = z.strictObject({
   note: z.string().default(''),
   props: ItemProps.default(noProps),
   sub: z.array(SubItem).default(() => []),
+  log: z.array(ProjectLogEntry).default(() => []),
 });
 
 export const Counter = z.strictObject({
@@ -198,6 +208,7 @@ export type ItemProps = z.infer<typeof ItemProps>;
 export type SubItem = z.infer<typeof SubItem>;
 export type Slot = z.infer<typeof Slot>;
 export type Item = z.infer<typeof Item>;
+export type ProjectLogEntry = z.infer<typeof ProjectLogEntry>;
 export type WorkItem = z.infer<typeof WorkItem>;
 export type Counter = z.infer<typeof Counter>;
 export type Shape = z.infer<typeof Shape>;

@@ -212,7 +212,8 @@ ItemProps { type?:'standard'|'alchemical'|'arcane'|'spark-craft', quality?:'tier
             uses?:number, usesLeft?:number, armor?:number, gives?:string, flaws:string[] }
             // TODO: item counter (e.g. "Spirit Wardens attention" 4 boxes on potions / electroplasmic ammo, p. 87, 272), healing segments a creation adds (potion of vitality +4, p. 273)
 SubItem   { id, name, qty? }
-WorkItem  { id, name, done?, total?, qty, load, note, props: ItemProps, sub: SubItem[] }
+WorkItem  { id, name, done?, total?, qty, load, note, props: ItemProps, sub: SubItem[], log: ProjectLogEntry[] }
+ProjectLogEntry { id, at, dice: 1..6[], delta, note }   -- roll history of a project; delta is added to `done`
 Counter   { id, name, value, max?, reset:'day'|'downtime'|'score'|'manual', fromTalent? }
 Card      { id, title, text }
 ```

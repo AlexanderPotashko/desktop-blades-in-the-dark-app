@@ -9,6 +9,7 @@ import { setLang } from '../../i18n';
 import { setRule } from '../../store/actions';
 import { useStore } from '../../store/store';
 import { useUi } from '../../store/ui';
+import { addProjectRoll, removeProjectRoll, addProject } from '../../store/workshopActions';
 import { addCustomItem, setCarried, setLoad, setQty } from '../../store/gearActions';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -130,6 +131,52 @@ describe('Снаряжение: деньги', () => {
   });
 });
 
+describe('Мастерская: история бросков', () => {
+  const mk = async (done: number, total?: number) => {
+    addProject();
+    const id = doc().workshop.at(-1)!.id;
+    const { setProject } = await import('../../store/workshopActions');
+    setProject(id, { done, total });
+    return id;
+  };
+  const w = (id: string) => doc().workshop.find((x) => x.id === id)!;
+  it('add/remove roll moves progress with clamping; undo is one step', async () => {
+    const id = await mk(4, 6);
+    addProjectRoll(id, { dice: [6, 6], delta: 5 });
+    expect(w(id)).toMatchObject({ done: 6 });
+    expect(w(id).log).toHaveLength(1);
+    removeProjectRoll(id, w(id).log[0].id);
+    expect(w(id)).toMatchObject({ done: 1, log: [] });
+    useStore.getState().undo();
+    expect(w(id).log).toHaveLength(1);
+    expect(w(id).done).toBe(6);
+    const id2 = await mk(1);
+    addProjectRoll(id2, { dice: [3], delta: 30 });
+    expect(w(id2).done).toBe(31);
+    addProjectRoll(id2, { dice: [], delta: -99 });
+    expect(w(id2).done).toBe(0);
+  });
+  it('UI: type dice, see segments, add, list and bar move', async () => {
+    await goTab(2);
+    await choose(q<HTMLSelectElement>('select[aria-label="+ добавить изделие…"]'), 'new');
+    const row = q('[data-project]');
+    await type(row.querySelector('input[data-f=total]')!, '10');
+    await click(q('[data-act=log]'));
+    await type(q('[data-log] input[data-f=dice]'), '6 6 3');
+    expect(q<HTMLInputElement>('[data-log] input[data-f=segs]').value).toBe('5');
+    await click(q('[data-act=log-add]'));
+    expect(qa('[data-entry]')).toHaveLength(1);
+    expect(q('[data-entry]').textContent).toContain('+5');
+    expect(doc().workshop[0]).toMatchObject({ done: 5 });
+    expect(q<HTMLElement>('[role=progressbar] i').style.width).toBe('50%');
+    expect(q('[data-act=log]').textContent).toBe('История (1)');
+  });
+  it('old documents without log parse', async () => {
+    const { WorkItem } = await import('../../model');
+    expect(WorkItem.parse({ id: crypto.randomUUID(), name: 'x' }).log).toEqual([]);
+  });
+});
+
 describe('Мастерская', () => {
   it('project -> gear (at base) and own gear item -> project', async () => {
     await goTab(2);
@@ -140,7 +187,12 @@ describe('Мастерская', () => {
     await type(row.querySelector('input[data-f=total]')!, '4');
     await type(row.querySelector('input[data-f=qty]')!, '3');
     expect(doc().workshop[0]).toMatchObject({ name: 'Зелье', done: 2, total: 4, qty: 3 });
-    expect(qa('.prog-boxes .box')).toHaveLength(4);
+    expect(qa('.prog-boxes .box')).toHaveLength(0);
+    expect(q<HTMLElement>('[role=progressbar] i').style.width).toBe('50%');
+    await click(q('[data-act=inc]'));
+    expect(doc().workshop[0].done).toBe(3);
+    await click(q('[data-act=dec]'));
+    expect(doc().workshop[0].done).toBe(2);
     const n = doc().items.length;
     await click(q('[data-project] button[data-act=to-gear]'));
     expect(doc().workshop).toHaveLength(0);

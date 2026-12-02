@@ -42,7 +42,7 @@ Prototype item keys (`s0` special, `c0` common, `u0` own, `p0` project, `w0` wor
 | `bandolier[0..2]`, `bandQ[0..2]` | `slots` of the bandolier item |
 | `bandolier[3..5]`, `bandQ[3..5]` | dropped: second bandolier is not in the Russian rulebook, hidden in the prototype |
 | `ws` (own `{n,l,qty,…}` or `{book:id}`) | `Item` with `place:'workshop'` |
-| `prod` `{n,v,m,q,l,sub,note,open,…props}` | `workshop`: `WorkItem` `{name,done,total,qty,load,sub,note,open,props}` |
+| `prod` `{n,v,m,q,l,sub,note,open,…props}` | `workshop`: `WorkItem` `{name,done,total,qty,load,sub,note,open,props,log}` (`log`: roll history `{id,at,dice,delta,note}`, defaulted, no schema bump) |
 | item props `type` `алхимия/магия/искровой`, `q`, `good`, `uses`, `left`, `gives`, `flaws` | `props.type` `alchemical/arcane/spark-craft`, `quality` (`''` → absent = crew tier), `fine`, `uses`, `usesLeft`, `gives`, `flaws` (book flaws → ids, others as text) |
 | sub entries: string or `{n,q}` | `SubItem` `{id,name,qty?}` |
 | `counters` `{id,n,v,max,r,h,from}` | `counters` `{id,name,value,max?,reset,hint?,fromTalent?}`; `max:''` → absent, `max:0` stays 0, `r:'none'` → `manual` |
