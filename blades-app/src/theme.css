@@ -75,3 +75,5 @@ body.tips .rest [data-tip]:hover::after{left:auto;right:0}
   .box.on{background:#000;border-color:#000}.dot.on{background:#000}
   #library{columns:1}
 }
+.booklink{margin-left:10px;padding:0;border:0;background:none;font:12px/1 inherit;font-family:inherit;font-weight:normal;letter-spacing:normal;text-transform:none;color:var(--dim);text-decoration:underline dotted;cursor:pointer;vertical-align:middle}
+.booklink:hover{color:var(--acc)}

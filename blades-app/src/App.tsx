@@ -15,6 +15,7 @@ import { Background } from './ui/background/Background';
 import { RulebookView, subscribeOpenBookPage } from './rulebook/RulebookView';
 import { Wizard } from './wizard/Wizard';
 import { Home } from './ui/home/Home';
+import { refreshRulebookPresence } from './rulebook/presence';
 
 export default function App() {
   const doc = useStore((s) => s.doc);
@@ -24,6 +25,7 @@ export default function App() {
 
   useEffect(() => {
     boot().then(() => setReady(true), (e) => setError(String(e?.message ?? e)));
+    void refreshRulebookPresence();
     const off = installShortcuts();
     // "p. N" links from tips switch to the Rulebook tab
     const offRb = subscribeOpenBookPage(() => useUi.getState().set({ tab: 'rulebook' }));

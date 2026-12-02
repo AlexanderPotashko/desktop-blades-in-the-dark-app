@@ -6,6 +6,7 @@ import * as api from '../api/rulebook';
 import type { RbBookmark, RbHit, RbPage, RbTocEntry, RulebookInfo } from '../api/rulebook';
 import { preparePdf, parseRulebookJs, prepareTxt, type Prepared } from './sources';
 import { subscribeOpenBookPage, takePendingPage } from './nav';
+import { setHasRulebook } from './presence';
 import './rulebook.css';
 
 export { openBookPage, subscribeOpenBookPage } from './nav';
@@ -86,6 +87,7 @@ export function RulebookView() {
     try {
       const b = await api.listRulebooks();
       setBooks(b);
+      setHasRulebook(b.length > 0);
       if (b.length) {
         setToc(await api.getToc());
         setMarks(await api.listBookmarks());
