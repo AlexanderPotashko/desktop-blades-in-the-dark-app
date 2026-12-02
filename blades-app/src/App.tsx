@@ -14,14 +14,16 @@ import { Notes } from './ui/notes/Notes';
 import { Background } from './ui/background/Background';
 import { RulebookView, subscribeOpenBookPage } from './rulebook/RulebookView';
 import { Wizard } from './wizard/Wizard';
+import { Home } from './ui/home/Home';
 
 export default function App() {
   const doc = useStore((s) => s.doc);
   const { tab, tips, lang } = useUi();
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    boot().catch((e) => setError(String(e?.message ?? e)));
+    boot().then(() => setReady(true), (e) => setError(String(e?.message ?? e)));
     const off = installShortcuts();
     // "p. N" links from tips switch to the Rulebook tab
     const offRb = subscribeOpenBookPage(() => useUi.getState().set({ tab: 'rulebook' }));
@@ -57,7 +59,8 @@ export default function App() {
   useEffect(() => void (document.documentElement.lang = lang), [lang]);
 
   if (error) return <main><p className="warn">{error}</p></main>;
-  if (!doc) return <main><p className="small">{t('loading')}</p></main>;
+  if (!ready) return <main><p className="small">{t('loading')}</p></main>;
+  if (!doc) return <><Home /><Wizard /></>;
   return (
     <>
       <Header />

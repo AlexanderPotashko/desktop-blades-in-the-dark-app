@@ -33,6 +33,8 @@ interface State {
   redo: () => void;
   /** Saves now (pending timer included) and, if there were edits since the last revision, a revision. */
   flush: (revisionReason?: string) => Promise<void>;
+  /** Forgets the open sheet (call flush first); the start screen shows. */
+  close: () => void;
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -118,6 +120,10 @@ export const useStore = create<State>()((set, get) => {
     undo: () => step('past'),
     redo: () => step('future'),
     flush: (reason) => save(reason),
+    close() {
+      clearTimeout(timer);
+      set({ doc: null, campaignId: undefined, baseRules: BOOK_RULES, past: [], future: [], saveState: 'saved', saveError: undefined });
+    },
   };
 });
 

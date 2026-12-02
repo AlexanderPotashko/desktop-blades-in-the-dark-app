@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import App from '../../App';
+import { openSample } from '../../test/sample';
 import { loadUsed } from '../../engine/load';
 import { setLang } from '../../i18n';
 import { setRule } from '../../store/actions';
@@ -39,6 +40,7 @@ beforeEach(async () => {
   root = createRoot(host);
   await act(async () => root.render(<App />));
   await act(async () => {});
+  await openSample();
 });
 afterEach(() => {
   act(() => root.unmount());

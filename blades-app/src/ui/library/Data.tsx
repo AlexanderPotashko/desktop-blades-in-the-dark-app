@@ -9,7 +9,7 @@ import { Confirm, errText, fmtDate, Msg } from './parts';
 
 const REASONS = ['daily', 'manual', 'pre-restore', 'pre-delete', 'pre-migrate', 'pre-import', 'pre-rulebook'];
 
-function ImportBox({ onDone }: { onDone: () => void }) {
+export function ImportBox({ onDone }: { onDone: () => void }) {
   const [bundle, setBundle] = useState<Bundle>();
   const [prev, setPrev] = useState<Preview>();
   const [mode, setMode] = useState<'copy' | 'replace'>('copy');

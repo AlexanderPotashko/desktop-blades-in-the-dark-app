@@ -47,7 +47,7 @@ describe('sheets', () => {
     expect(useUi.getState().tab).toBe('sheet');
   });
 
-  it('duplicate makes a new UUID in the same campaign; archive hides; delete of the open sheet opens another', async () => {
+  it('duplicate makes a new UUID in the same campaign; archive hides; delete of the open sheet goes back to the start screen', async () => {
     const camp = await mkCampaign('Irouvia');
     const a = await mk('A', camp.id);
     const b = await mk('B');
@@ -64,7 +64,7 @@ describe('sheets', () => {
     await lib.openCharacter(a.id);
     await lib.removeCharacter(a.id);
     expect((await db.listCharacters(true)).map((r) => r.id)).not.toContain(a.id);
-    expect(get().doc!.id).not.toBe(a.id); // another sheet took its place
+    expect(get().doc).toBeNull(); // start screen with the character cards
   });
 });
 
@@ -267,7 +267,7 @@ describe('export / import', () => {
 });
 
 describe('backups', () => {
-  it('restoring a backup brings the old data back and reopens a sheet', async () => {
+  it('restoring a backup brings the old data back and shows the start screen', async () => {
     const a = await mk('A');
     const name = await db.backupNow();
     await db.deleteCharacter(a.id);
@@ -275,7 +275,7 @@ describe('backups', () => {
     await lib.openCharacter((await db.listCharacters())[0].id);
     await lib.restoreFromBackup(name);
     expect(await names()).toEqual(['A']);
-    expect(get().doc!.id).toBe(a.id);
+    expect(get().doc).toBeNull();
   });
 
   it('parses backup file names into a date and a reason', () => {

@@ -1,0 +1,13 @@
+main.home{max-width:1100px;margin:0 auto;padding:40px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.home h1{margin:0;color:var(--acc);letter-spacing:.18em;text-transform:uppercase;font-size:28px}
+.home h2{margin:8px 0 0}
+.home .lead{color:var(--dim);margin:0}
+.home .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.home .card{display:grid;gap:4px;align-content:start;text-align:left;min-height:140px;padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel,transparent)}
+.home .card:hover{border-color:var(--acc)}
+.home .card .pb{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--acc)}
+.home .card .nm{font-size:18px}
+.home .card .al{color:var(--dim)}
+.home .card.add{place-content:center;justify-items:center;text-align:center;border-style:dashed;color:var(--dim)}
+.home .card.add .plus{font-size:36px;line-height:1;color:var(--acc)}
+.home .imp{border:1px solid var(--line);border-radius:8px;padding:12px}

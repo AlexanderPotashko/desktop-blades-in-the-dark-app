@@ -37,6 +37,8 @@ beforeEach(async () => {
   root = createRoot(host);
   await act(async () => root.render(<App />));
   await flush();
+  await click(q('[data-testid=home-card]')); // start screen: open the newest card
+  await flush();
   await click(q('[data-testid=library-btn]'));
 });
 afterEach(() => {

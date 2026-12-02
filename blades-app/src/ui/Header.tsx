@@ -5,6 +5,7 @@ import { useRules, useStore } from '../store/store';
 import { TABS, useUi, type Tab } from '../store/ui';
 import { openWizard } from '../wizard/state';
 import { QuickSwitch } from './library/QuickSwitch';
+import { closeCharacter } from '../store/session';
 
 export function Header() {
   const doc = useStore((s) => s.doc)!;
@@ -22,6 +23,7 @@ export function Header() {
           {t('day')}<input type="number" min={1} value={doc.day} style={{ width: 62 }} onChange={(e) => setDay(+e.target.value)} />
         </span>
       )}
+      <button onClick={() => void closeCharacter()} data-testid="home-btn">{t('home.back')}</button>
       <QuickSwitch />
       <nav className="tabs">
         {TABS.map((x) => (
