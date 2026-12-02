@@ -353,3 +353,13 @@ describe('importPrototype: current sheet fields', () => {
     expect(r.rules).toMatchObject({ load: false, specialArmor: 'per-talent' });
   });
 });
+
+describe('importPrototype: workshop projects', () => {
+  it('a project\'s `q` is its quantity, not its quality', () => {
+    const r = importPrototype({ prod: [{ n: 'Наручи', v: 0, m: 10, q: 2 }] });
+    const p = r.character.workshop.find((w) => w.name === 'Наручи')!;
+    expect(p.qty).toBe(2);
+    expect(p.props.quality).toBeUndefined();
+    expect(r.warnings).toEqual([]);
+  });
+});

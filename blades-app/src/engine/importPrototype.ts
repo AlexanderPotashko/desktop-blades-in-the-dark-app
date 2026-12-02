@@ -170,7 +170,8 @@ export function importPrototype(input: unknown, opts: { playbookId?: string } = 
     return {
       id: uuid(), name: str(c?.n), done: optInt(c?.v, `${path}.v`), total: optInt(c?.m, `${path}.m`),
       qty: int(c?.q ?? 1, `${path}.q`, 1), load: int(c?.l ?? 1, `${path}.l`, 1), open: !!c?.open, note: str(c?.note),
-      props: props(obj(c), c?.armor, path), sub: subs(c?.sub) ?? [],
+      // the prototype stores a project's quantity AND its quality in the same `q`; it is the quantity here
+      props: props({ ...obj(c), q: undefined }, c?.armor, path), sub: subs(c?.sub) ?? [],
     };
   });
   const extraItems: (ReturnType<typeof customItem> & { slots: ReturnType<typeof slots> })[] = [];
