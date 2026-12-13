@@ -1,8 +1,10 @@
 //! Where the database and backups live.
 //! Windows: portable, in `<exe dir>\data\` (blades.db + backups\). The NSIS uninstaller only removes its own
 //! files and an empty install dir, so this folder survives updates and uninstalls.
-//! Falls back to the OS app-data dir when the exe dir is not writable (e.g. Program Files) and on macOS
-//! (writing inside a signed .app bundle is not allowed).
+//! macOS: portable only on request, in a `data` folder that already sits next to `Blades.app`
+//! (never inside the bundle: writing into a signed .app is not allowed).
+//! Falls back to the OS app-data dir when the exe dir is not writable (e.g. Program Files) or, on macOS,
+//! when there is no `data` folder beside the app.
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -17,6 +19,15 @@ pub fn choose(portable: Option<&Path>, fallback_db_dir: &Path, fallback_backups:
         return DataPaths { db: dir.join("blades.db"), backups: dir.join("backups") };
     }
     DataPaths { db: fallback_db_dir.join("blades.db"), backups: fallback_backups.to_path_buf() }
+}
+
+/// macOS: `<folder>/data` when the exe runs inside `<folder>/X.app/Contents/MacOS/` and that `data` folder exists.
+pub fn mac_portable(exe: &Path) -> Option<PathBuf> {
+    let bundle = exe.parent()?.parent()?.parent()?;
+    if bundle.extension()? != "app" {
+        return None;
+    }
+    Some(bundle.parent()?.join("data")).filter(|d| d.is_dir())
 }
 
 fn writable(dir: &Path) -> bool {
@@ -69,6 +80,16 @@ mod tests {
         assert_eq!(p.db, fb.join("blades.db"));
         assert_eq!(p.backups, fbb);
         assert_eq!(choose(None, &fb, &fbb).db, fb.join("blades.db"));
+    }
+
+    #[test]
+    fn mac_portable_only_beside_a_bundle_with_a_data_folder() {
+        let t = TempDir::new().unwrap();
+        let exe = t.path().join("Blades.app/Contents/MacOS/blades");
+        assert_eq!(mac_portable(&exe), None, "no data folder yet");
+        fs::create_dir_all(t.path().join("data")).unwrap();
+        assert_eq!(mac_portable(&exe), Some(t.path().join("data")));
+        assert_eq!(mac_portable(&t.path().join("target/debug/blades")), None, "not in a bundle");
     }
 
     #[test]

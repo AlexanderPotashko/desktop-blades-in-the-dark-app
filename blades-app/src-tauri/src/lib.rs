@@ -14,9 +14,13 @@ pub fn run() {
             let app_data = app.path().app_data_dir()?;
             std::fs::create_dir_all(&app_data)?;
             let doc_backups = app.path().document_dir()?.join("Blades").join("backups");
-            // Windows: portable data next to the exe; elsewhere (or not writable) the OS app-data dir.
+            // Windows: portable data next to the exe. macOS: a `data` folder next to Blades.app, if one is there.
+            // Otherwise (or not writable) the OS app-data dir.
+            let exe = std::env::current_exe().ok();
             let exe_data = if cfg!(windows) {
-                std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("data")))
+                exe.as_deref().and_then(|e| e.parent().map(|d| d.join("data")))
+            } else if cfg!(target_os = "macos") {
+                exe.as_deref().and_then(paths::mac_portable)
             } else {
                 None
             };
