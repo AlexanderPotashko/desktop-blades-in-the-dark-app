@@ -5,7 +5,7 @@ import { bookName } from '../../store/content';
 import { addCustomItem, removeItem, setItemName, setLoad, setQty, toggleOpen } from '../../store/gearActions';
 import { addProject, addProjectRoll, removeProjectRoll, gearToProject, moveItem, projectToGear, removeProject, setProject } from '../../store/workshopActions';
 import { useRules, useStore } from '../../store/store';
-import { parseDice, segmentsFor, worstDie } from '../../engine/projects';
+import { segmentsFor, worstDie } from '../../engine/projects';
 import { Confirm } from '../library/parts';
 import { BookLink, tip } from '../widgets';
 import { Contents, ItemDialog, PropLine, hasContents, thingName, type Item } from '../gear/ItemParts';
@@ -31,9 +31,11 @@ function EquipRow({ i, onNote }: { i: Item; onNote: () => void }) {
 }
 
 function ProjectRow({ w, onNote }: { w: Project; onNote: () => void }) {
-  const [showLog, setShowLog] = useState(false);
+  const [panel, setPanel] = useState<'roll' | 'log' | null>(null);
   const done = w.total !== undefined && w.total > 0 && (w.done ?? 0) >= w.total;
   const n = (v: string) => (v === '' ? undefined : +v);
+  const last = latest(w);
+  const flip = (p: 'roll' | 'log') => setPanel(panel === p ? null : p);
   return (
     <>
       <div className={`inv prodrow${hasContents(w) ? ' grp' : ''}${done ? ' done' : ''}`} data-project={w.id}>
@@ -57,57 +59,80 @@ function ProjectRow({ w, onNote }: { w: Project; onNote: () => void }) {
             <i style={{ width: `${Math.min(100, ((w.done ?? 0) / w.total) * 100)}%` }} />
           </span>
         )}
-        <button data-act="log" className="small" aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>{t('ws.log', { n: w.log.length })}</button>
+        <button data-act="roll" className={`small${panel === 'roll' ? ' on' : ''}`} aria-expanded={panel === 'roll'} onClick={() => flip('roll')}>{t('ws.roll')}</button>
+        {w.log.length > 0 && (
+          <button data-act="log" className={`small last${panel === 'log' ? ' on' : ''}`} aria-expanded={panel === 'log'} title={t('ws.log', { n: w.log.length })} onClick={() => flip('log')}>
+            {last && <>{shortDay(last.at)} <span className="dice">{last.dice.join('·')}</span> <b>{signed(last.delta)}</b> · </>}{t('ws.log', { n: w.log.length })}
+          </button>
+        )}
       </div>
-      {showLog && <ProjectLog w={w} />}
+      {panel === 'roll' && <RollForm w={w} onDone={() => setPanel(null)} />}
+      {panel === 'log' && <ProjectLog w={w} />}
       <PropLine x={w} />
       {w.open && <div className="sub"><WorkLoad w={w} /><Contents x={w} /></div>}
     </>
   );
 }
 
-const day = (iso: string) => iso.slice(0, 10);
+const signed = (v: number) => (v < 0 ? `−${-v}` : `+${v}`);
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const today = () => new Date().toLocaleDateString('en-CA');
+const latest = (w: Project) => w.log.reduce<Project['log'][number] | undefined>((a, e) => (!a || e.at >= a.at ? e : a), undefined);
 
-/** Roll history of a project: add form (dice -> segments, editable) and the list, newest first. */
-function ProjectLog({ w }: { w: Project }) {
-  const [txt, setTxt] = useState('');
+/** One roll in one row: click die faces as rolled, segments follow the book (editable), note, date (today unless changed). */
+function RollForm({ w, onDone }: { w: Project; onDone: () => void }) {
+  const [dice, setDice] = useState<number[]>([]);
   const [worst, setWorst] = useState(false);
   const [segs, setSegs] = useState<number | null>(null); // null = follow the dice
   const [date, setDate] = useState(today);
   const [note, setNote] = useState('');
-  const dice = parseDice(txt);
-  const used = worst ? worstDie(dice) : dice;
-  const delta = segs ?? segmentsFor(used);
+  const delta = segs ?? segmentsFor(worst ? worstDie(dice) : dice);
+  const can = dice.length > 0 || segs !== null;
   const add = () => {
-    if (!dice.length && segs === null) return;
+    if (!can) return;
     const at = date === today() ? new Date().toISOString() : new Date(`${date || today()}T12:00:00`).toISOString();
     addProjectRoll(w.id, { dice, delta, note, at });
-    setTxt(''); setSegs(null); setNote('');
+    onDone();
   };
+  const put = (next: number[]) => { setDice(next); setSegs(null); };
+  return (
+    <div className="rollform" data-roll={w.id}>
+      <span className="faces" role="group" aria-label={t('ws.logDice')}>
+        {[1, 2, 3, 4, 5, 6].map((f) => <button key={f} data-face={f} onClick={() => put([...dice, f])} title={t('ws.addDie', { n: f })}>{f}</button>)}
+      </span>
+      <span className="rolled" data-f="dice">
+        {dice.length ? dice.join(' ') : <span className="small">{t('ws.logDiceHint')}</span>}
+        {dice.length > 0 && <button className="small" onClick={() => put(dice.slice(0, -1))} title={t('ws.undoDie')} aria-label={t('ws.undoDie')}>⌫</button>}
+      </span>
+      <label className="small" title={t('ws.logWorstHow')}><input type="checkbox" checked={worst} onChange={(e) => { setWorst(e.target.checked); setSegs(null); }} /> {t('ws.logWorst')}</label>
+      <span className="segs" title={t('ws.logSegs')}>
+        =
+        <input data-f="segs" type="number" value={delta} aria-label={t('ws.logSegs')} onChange={(e) => setSegs(Math.trunc(+e.target.value) || 0)} />
+        <span className="small">{t('ws.segsWord')}</span>
+      </span>
+      <input data-f="note" className="grow" value={note} placeholder={t('ws.logNote')} aria-label={t('ws.logNote')} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+      <input data-f="date" type="date" value={date} aria-label={t('ws.logDate')} onChange={(e) => setDate(e.target.value)} />
+      <button data-act="log-add" className="take" disabled={!can} onClick={add}>{t('ws.logAdd')}</button>
+    </div>
+  );
+}
+
+/** Roll history of a project, newest first. */
+function ProjectLog({ w }: { w: Project }) {
   const sum = w.log.reduce((a, e) => a + e.delta, 0);
   const shown = [...w.log].reverse().sort((a, b) => b.at.localeCompare(a.at));
   return (
     <div className="sub projlog" data-log={w.id}>
-      <div className="row">
-        <input data-f="dice" style={{ width: 110 }} value={txt} placeholder={t('ws.logDice')} aria-label={t('ws.logDice')} onChange={(e) => { setTxt(e.target.value); setSegs(null); }} />
-        <label className="small"><input type="checkbox" checked={worst} onChange={(e) => { setWorst(e.target.checked); setSegs(null); }} /> {t('ws.logWorst')}</label>
-        <input data-f="segs" type="number" style={{ width: 56 }} value={delta} title={t('ws.logSegs')} aria-label={t('ws.logSegs')} onChange={(e) => setSegs(Math.trunc(+e.target.value) || 0)} />
-        <input data-f="date" type="date" value={date} aria-label={t('ws.logDate')} onChange={(e) => setDate(e.target.value)} />
-        <input data-f="note" style={{ flex: 1, minWidth: 80 }} value={note} placeholder={t('ws.logNote')} aria-label={t('ws.logNote')} onChange={(e) => setNote(e.target.value)} />
-        <button data-act="log-add" onClick={add}>{t('ws.logAdd')}</button>
-      </div>
-      {!w.log.length && <div className="small">{t('ws.logEmpty')}</div>}
       {shown.map((e) => (
         <div className="row logrow" key={e.id} data-entry={e.id}>
-          <span className="small">{day(e.at)}</span>
-          <span className="dice">{e.dice.join('·')}</span>
-          <b>{e.delta < 0 ? `−${-e.delta}` : `+${e.delta}`}</b>
+          <span className="small day">{shortDay(e.at)}</span>
+          <span className="dice">{e.dice.join('·') || '—'}</span>
+          <b>{signed(e.delta)}</b>
           <span className="small" style={{ flex: 1 }}>{e.note}</span>
           <Confirm label="✕" ask={t('ws.logDelAsk')} onYes={() => removeProjectRoll(w.id, e.id)} />
         </div>
       ))}
-      {w.log.length > 0 && sum !== (w.done ?? 0) && <div className="small">{t('ws.logSum', { sum, done: w.done ?? 0 })}</div>}
+      {sum !== (w.done ?? 0) && <div className="small">{t('ws.logSum', { sum, done: w.done ?? 0 })}</div>}
     </div>
   );
 }

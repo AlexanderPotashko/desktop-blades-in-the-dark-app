@@ -156,20 +156,28 @@ describe('Мастерская: история бросков', () => {
     addProjectRoll(id2, { dice: [], delta: -99 });
     expect(w(id2).done).toBe(0);
   });
-  it('UI: type dice, see segments, add, list and bar move', async () => {
+  it('UI: click dice faces, see segments, log, bar and history move', async () => {
     await goTab(2);
     await choose(q<HTMLSelectElement>('select[aria-label="+ добавить изделие…"]'), 'new');
     const row = q('[data-project]');
     await type(row.querySelector('input[data-f=total]')!, '10');
-    await click(q('[data-act=log]'));
-    await type(q('[data-log] input[data-f=dice]'), '6 6 3');
-    expect(q<HTMLInputElement>('[data-log] input[data-f=segs]').value).toBe('5');
+    expect(qa('[data-act=log]')).toHaveLength(0); // no history button before the first roll
+    await click(q('[data-act=roll]'));
+    expect(q<HTMLButtonElement>('[data-act=log-add]').disabled).toBe(true);
+    for (const f of [6, 6, 3, 2]) await click(q(`[data-roll] [data-face="${f}"]`));
+    await click(q('[data-roll] button[aria-label="убрать последний кубик"]'));
+    expect(q('[data-roll] [data-f=dice]').textContent).toContain('6 6 3');
+    expect(q<HTMLInputElement>('[data-roll] input[data-f=segs]').value).toBe('5');
     await click(q('[data-act=log-add]'));
-    expect(qa('[data-entry]')).toHaveLength(1);
-    expect(q('[data-entry]').textContent).toContain('+5');
+    expect(qa('[data-roll]')).toHaveLength(0); // form closes after logging
     expect(doc().workshop[0]).toMatchObject({ done: 5 });
+    expect(doc().workshop[0].log[0].dice).toEqual([6, 6, 3]);
     expect(q<HTMLElement>('[role=progressbar] i').style.width).toBe('50%');
-    expect(q('[data-act=log]').textContent).toBe('История (1)');
+    expect(q('[data-act=log]').textContent).toContain('+5');
+    expect(q('[data-act=log]').textContent).toContain('история (1)');
+    await click(q('[data-act=log]'));
+    expect(qa('[data-entry]')).toHaveLength(1);
+    expect(q('[data-entry]').textContent).toContain('6·6·3');
   });
   it('old documents without log parse', async () => {
     const { WorkItem } = await import('../../model');
